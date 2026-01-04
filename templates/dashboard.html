@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Clínica Médica{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <span class="badge bg-primary">{{ current_user.tipo|title }}</span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card card-stat border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Agendamentos Hoje</h6>
+                        <h2 class="mb-0">{{ agendamentos_hoje }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-calendar-day fs-1 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card card-stat border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Total Agendamentos</h6>
+                        <h2 class="mb-0">{{ total_agendamentos }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-calendar-check fs-1 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card card-stat border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Status do Sistema</h6>
+                        <h2 class="mb-0">Online</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-check-circle fs-1 text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Próximos Agendamentos</h5>
+            </div>
+            <div class="card-body">
+                {% if proximos_agendamentos %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Paciente</th>
+                                {% if current_user.tipo != 'medico' %}<th>Médico</th>{% endif %}
+                                <th>Procedimento</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for agendamento in proximos_agendamentos %}
+                            <tr>
+                                <td>{{ agendamento['data_agendamento'] }} {{ agendamento['hora_agendamento'] }}</td>
+                                <td>{{ agendamento['paciente_nome'] }}</td>
+                                {% if current_user.tipo != 'medico' %}
+                                <td>{{ agendamento['medico_nome'] }}</td>
+                                {% endif %}
+                                <td>{{ agendamento['procedimento'] }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ agendamento['status'] }}">
+                                        {{ agendamento['status']|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('editar_agendamento', id=agendamento['id']) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ url_for('pagamento', agendamento_id=agendamento['id']) }}" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-cash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                    <p class="text-muted mt-2">Nenhum agendamento próximo</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Ações Rápidas</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('novo_agendamento') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Novo Agendamento
+                    </a>
+                    <a href="{{ url_for('calendario') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-calendar-week"></i> Ver Calendário
+                    </a>
+                    <a href="{{ url_for('pacientes') }}" class="btn btn-outline-success">
+                        <i class="bi bi-person-plus"></i> Novo Paciente
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Estatísticas</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h4 class="text-primary">15</h4>
+                        <small class="text-muted">Esta Semana</small>
+                    </div>
+                    <div class="col-4">
+                        <h4 class="text-success">62</h4>
+                        <small class="text-muted">Este Mês</small>
+                    </div>
+                    <div class="col-4">
+                        <h4 class="text-warning">2</h4>
+                        <small class="text-muted">Faltas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

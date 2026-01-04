@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Pacientes - Clínica Médica{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Pacientes</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('novo_paciente') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-person-plus"></i> Novo Paciente
+            </a>
+        </div>
+        <div class="btn-group">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-filter"></i> Filtrar
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ url_for('pacientes') }}">Todos</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('pacientes') }}?busca=ativo">Ativos</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('pacientes') }}?busca=inativo">Inativos</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('pacientes') }}" class="row g-2">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="busca" name="busca" 
+                               placeholder="Buscar paciente por nome, email, telefone ou CPF..."
+                               value="{{ busca or '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="campo_busca" name="campo_busca">
+                            <option value="todos">Todos os campos</option>
+                            <option value="nome">Nome</option>
+                            <option value="email">Email</option>
+                            <option value="telefone">Telefone</option>
+                            <option value="cpf">CPF</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Buscar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                {% if pacientes %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="pacientesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>Telefone</th>
+                                <th>Email</th>
+                                <th>CPF</th>
+                                <th>Data Nascimento</th>
+                                <th>Convênio</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for paciente in pacientes %}
+                            <tr class="{% if paciente.get('ativo') == 0 %}table-secondary{% endif %}">
+                                <td>{{ paciente['id'] }}</td>
+                                <td>
+                                    <strong>{{ paciente['nome'] }}</strong>
+                                    {% if paciente['criado_em'] %}
+                                    <br>
+                                    <small class="text-muted">
+                                        Cadastrado: {{ paciente['criado_em'][:10] }}
+                                    </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ paciente['telefone'] }}
+                                    <br>
+                                    <small>
+                                        <a href="tel:{{ paciente['telefone'] }}" class="text-decoration-none" title="Ligar">
+                                            <i class="bi bi-telephone"></i>
+                                        </a>
+                                        {% if paciente['telefone'] and paciente['telefone']|length > 10 %}
+                                        <a href="https://wa.me/55{{ paciente['telefone']|replace('(', '')|replace(')', '')|replace(' ', '')|replace('-', '') }}" 
+                                           class="text-decoration-none ms-2 text-success" title="WhatsApp" target="_blank">
+                                            <i class="bi bi-whatsapp"></i>
+                                        </a>
+                                        {% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if paciente['email'] %}
+                                    {{ paciente['email'] }}
+                                    <br>
+                                    <small>
+                                        <a href="mailto:{{ paciente['email'] }}" class="text-decoration-none" title="Enviar email">
+                                            <i class="bi bi-envelope"></i>
+                                        </a>
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">Não informado</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if paciente['cpf'] %}
+                                    {{ paciente['cpf'][:3] }}.{{ paciente['cpf'][3:6] }}.{{ paciente['cpf'][6:9] }}-{{ paciente['cpf'][9:] }}
+                                    {% else %}
+                                    <span class="text-muted">Não informado</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if paciente['data_nascimento'] %}
+                                    {{ paciente['data_nascimento'] }}
+                                    <br>
+                                    <small class="text-muted">
+                                        {% set hoje = now.date() if now else None %}
+                                        {% if hoje and paciente['data_nascimento'] %}
+                                            {% set nascimento = paciente['data_nascimento'].split('-') %}
+                                            {% set idade = hoje.year - nascimento[0]|int - ((hoje.month, hoje.day) < (nascimento[1]|int, nascimento[2]|int)) %}
+                                            {{ idade }} anos
+                                        {% endif %}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">Não informado</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if paciente['convenio'] %}
+                                    <span class="badge bg-info">{{ paciente['convenio']|title }}</span>
+                                    {% if paciente['numero_convenio'] %}
+                                    <br>
+                                    <small class="text-muted">{{ paciente['numero_convenio'] }}</small>
+                                    {% endif %}
+                                    {% else %}
+                                    <span class="text-muted">Particular</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if paciente.get('ativo') == 0 %}
+                                    <span class="badge bg-secondary">Inativo</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Ativo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('novo_agendamento') }}?paciente_id={{ paciente['id'] }}" 
+                                           class="btn btn-outline-success" title="Novo Agendamento" data-bs-toggle="tooltip">
+                                            <i class="bi bi-calendar-plus"></i>
+                                        </a>
+                                        <a href="{{ url_for('editar_paciente', id=paciente['id']) }}" 
+                                           class="btn btn-outline-primary" title="Editar Paciente" data-bs-toggle="tooltip">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                onclick="confirmarExclusao({{ paciente['id'] }}, '{{ paciente['nome'] }}')"
+                                                title="{% if paciente.get('ativo') == 0 %}Excluir Permanentemente{% else %}Desativar/Excluir{% endif %}"
+                                                data-bs-toggle="tooltip">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Botão de histórico -->
+                                    <div class="mt-1">
+                                        <a href="{{ url_for('calendario') }}?paciente_id={{ paciente['id'] }}" 
+                                           class="btn btn-sm btn-outline-info w-100">
+                                            <i class="bi bi-clock-history"></i> Histórico
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    
+                    <!-- Paginação -->
+                    {% if total_paginas > 1 %}
+                    <nav aria-label="Navegação de páginas">
+                        <ul class="pagination justify-content-center">
+                            {% if pagina > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('pacientes', pagina=pagina-1, busca=busca) }}">Anterior</a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for p in range(1, total_paginas+1) %}
+                                {% if p >= pagina-2 and p <= pagina+2 %}
+                                <li class="page-item {% if p == pagina %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('pacientes', pagina=p, busca=busca) }}">{{ p }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if pagina < total_paginas %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('pacientes', pagina=pagina+1, busca=busca) }}">Próxima</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                    
+                    <div class="text-muted text-center mt-2">
+                        Mostrando {{ pacientes|length }} de {{ total_paginas * 10 }} pacientes
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-people fs-1 text-muted"></i>
+                    <h4 class="text-muted mt-3">Nenhum paciente encontrado</h4>
+                    <p class="text-muted">
+                        {% if busca %}
+                        Nenhum resultado para "{{ busca }}". Tente outra busca.
+                        {% else %}
+                        Comece cadastrando seu primeiro paciente.
+                        {% endif %}
+                    </p>
+                    <a href="{{ url_for('novo_paciente') }}" class="btn btn-primary">
+                        <i class="bi bi-person-plus"></i> Cadastrar Novo Paciente
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Informações</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <div class="p-3 bg-primary bg-opacity-10 rounded">
+                            <h3 class="text-primary mb-0">{{ pacientes|length }}</h3>
+                            <small class="text-muted">Pacientes na lista</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="p-3 bg-success bg-opacity-10 rounded">
+                            <h3 class="text-success mb-0">
+                                {{ pacientes|selectattr('ativo', 'equalto', 1)|list|length or pacientes|length }}
+                            </h3>
+                            <small class="text-muted">Pacientes ativos</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="p-3 bg-info bg-opacity-10 rounded">
+                            <h3 class="text-info mb-0">
+                                {{ pacientes|selectattr('convenio', 'defined')|selectattr('convenio')|list|length }}
+                            </h3>
+                            <small class="text-muted">Com convênio</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação de Exclusão -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar Ação</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja <strong id="acaoTipo">desativar</strong> o paciente <strong id="pacienteNome"></strong>?</p>
+                <p class="text-danger">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span id="mensagemAviso">
+                            O paciente será marcado como inativo, mas seus dados serão mantidos no sistema.
+                        </span>
+                    </small>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger" id="botaoConfirmar">Desativar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Inicializar tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+    
+    // Função para confirmar exclusão/desativação
+    function confirmarExclusao(id, nome) {
+        // Verificar se o paciente está ativo
+        fetch(`/api/paciente/${id}`)
+            .then(response => response.json())
+            .then(paciente => {
+                const isAtivo = paciente.ativo !== 0;
+                const hasAgendamentos = false; // Você pode adicionar verificação de agendamentos aqui
+                
+                let acaoTipo, mensagemAviso, botaoTexto;
+                
+                if (isAtivo && hasAgendamentos) {
+                    acaoTipo = 'desativar';
+                    mensagemAviso = 'O paciente será marcado como inativo, mas seus dados serão mantidos no sistema devido ao histórico de agendamentos.';
+                    botaoTexto = 'Desativar';
+                } else if (isAtivo && !hasAgendamentos) {
+                    acaoTipo = 'excluir';
+                    mensagemAviso = 'Esta ação não poderá ser desfeita. O paciente será removido permanentemente do sistema.';
+                    botaoTexto = 'Excluir Permanentemente';
+                } else {
+                    acaoTipo = 'excluir permanentemente';
+                    mensagemAviso = 'Esta ação não poderá ser desfeita. O paciente será removido permanentemente do sistema.';
+                    botaoTexto = 'Excluir Permanentemente';
+                }
+                
+                document.getElementById('pacienteNome').textContent = nome;
+                document.getElementById('acaoTipo').textContent = acaoTipo;
+                document.getElementById('mensagemAviso').textContent = mensagemAviso;
+                document.getElementById('botaoConfirmar').textContent = botaoTexto;
+                document.getElementById('deleteForm').action = `/paciente/${id}/excluir`;
+                
+                var modal = new bootstrap.Modal(document.getElementById('confirmDeleteModal'));
+                modal.show();
+            })
+            .catch(error => {
+                console.error('Erro ao buscar dados do paciente:', error);
+                // Fallback para comportamento padrão
+                document.getElementById('pacienteNome').textContent = nome;
+                document.getElementById('deleteForm').action = `/paciente/${id}/excluir`;
+                
+                var modal = new bootstrap.Modal(document.getElementById('confirmDeleteModal'));
+                modal.show();
+            });
+    }
+    
+    // Formatação de telefone para WhatsApp
+    function formatarTelefoneWhatsApp(telefone) {
+        return telefone.replace(/\D/g, '');
+    }
+    
+    // Auto-complete para busca de pacientes
+    document.addEventListener('DOMContentLoaded', function() {
+        const buscaInput = document.getElementById('busca');
+        const campoBuscaSelect = document.getElementById('campo_busca');
+        
+        // Restaurar seleção anterior
+        if (localStorage.getItem('campo_busca')) {
+            campoBuscaSelect.value = localStorage.getItem('campo_busca');
+        }
+        
+        // Salvar seleção
+        campoBuscaSelect.addEventListener('change', function() {
+            localStorage.setItem('campo_busca', this.value);
+        });
+        
+        // Sugestões em tempo real
+        let timeoutId;
+        buscaInput.addEventListener('input', function() {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(function() {
+                // Aqui você pode adicionar uma chamada AJAX para sugestões em tempo real
+                // fetch(`/api/pacientes?q=${buscaInput.value}`)
+                // .then(response => response.json())
+                // .then(data => mostrarSugestoes(data));
+            }, 300);
+        });
+        
+        // Focar no campo de busca ao carregar a página
+        if (buscaInput.value === '') {
+            buscaInput.focus();
+        }
+    });
+    
+    // Exportar dados (funcionalidade básica)
+    function exportarPacientes() {
+        const tabela = document.getElementById('pacientesTable');
+        let csv = [];
+        
+        // Cabeçalhos
+        let headers = [];
+        for (let th of tabela.querySelectorAll('thead th')) {
+            headers.push(th.innerText);
+        }
+        csv.push(headers.join(','));
+        
+        // Dados
+        for (let tr of tabela.querySelectorAll('tbody tr')) {
+            let row = [];
+            for (let td of tr.querySelectorAll('td')) {
+                // Remover HTML interno (como ícones)
+                let text = td.innerText.replace(/\n/g, ' ').trim();
+                row.push(`"${text}"`);
+            }
+            csv.push(row.join(','));
+        }
+        
+        // Criar arquivo
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `pacientes_${new Date().toISOString().slice(0,10)}.csv`;
+        link.click();
+    }
+    
+    // Adicionar botão de exportação
+    document.addEventListener('DOMContentLoaded', function() {
+        const toolbar = document.querySelector('.btn-toolbar');
+        const exportBtn = document.createElement('button');
+        exportBtn.className = 'btn btn-sm btn-outline-success ms-2';
+        exportBtn.innerHTML = '<i class="bi bi-download"></i> Exportar';
+        exportBtn.onclick = exportarPacientes;
+        toolbar.appendChild(exportBtn);
+    });
+</script>
+{% endblock %}

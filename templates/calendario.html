@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Calendário - Clínica Médica{% endblock %}
+
+{% block extra_css %}
+<style>
+    #calendar {
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    
+    .fc-event {
+        cursor: pointer;
+    }
+    
+    .fc-day-today {
+        background-color: rgba(44, 123, 229, 0.1) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Calendário de Agendamentos</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('novo_agendamento') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-circle"></i> Novo Agendamento
+            </a>
+        </div>
+        
+        {% if current_user.tipo != 'medico' %}
+        <div class="me-2">
+            <select id="filterMedico" class="form-select form-select-sm">
+                <option value="todos">Todos os Médicos</option>
+                {% for medico in medicos %}
+                <option value="{{ medico['id'] }}">{{ medico['nome'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Detalhes -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalhes do Agendamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th width="40%">Paciente:</th>
+                        <td id="modal-paciente"></td>
+                    </tr>
+                    <tr>
+                        <th>Médico:</th>
+                        <td id="modal-medico"></td>
+                    </tr>
+                    <tr>
+                        <th>Data/Hora:</th>
+                        <td id="modal-data"></td>
+                    </tr>
+                    <tr>
+                        <th>Procedimento:</th>
+                        <td id="modal-procedimento"></td>
+                    </tr>
+                    <tr>
+                        <th>Valor:</th>
+                        <td id="modal-valor"></td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td id="modal-status"></td>
+                    </tr>
+                    <tr>
+                        <th>Pagamento:</th>
+                        <td id="modal-pagamento"></td>
+                    </tr>
+                    <tr>
+                        <th>Telefone:</th>
+                        <td id="modal-telefone"></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <a id="modal-editar" href="#" class="btn btn-primary">Editar</a>
+                <a id="modal-pagar" href="#" class="btn btn-success">Pagamento</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            locale: 'pt-br',
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            events: '/api/agendamentos?medico_id=todos',
+            eventClick: function(info) {
+                var event = info.event;
+                
+                // Preencher modal
+                document.getElementById('modal-paciente').textContent = event.extendedProps.paciente;
+                document.getElementById('modal-medico').textContent = event.extendedProps.medico;
+                document.getElementById('modal-data').textContent = event.start.toLocaleString('pt-BR');
+                document.getElementById('modal-procedimento').textContent = event.extendedProps.procedimento;
+                document.getElementById('modal-valor').textContent = event.extendedProps.valor ? 
+                    'R$ ' + parseFloat(event.extendedProps.valor).toFixed(2) : 'Não informado';
+                
+                // Status
+                var statusText = event.extendedProps.status;
+                var statusClass = 'status-' + statusText;
+                document.getElementById('modal-status').innerHTML = 
+                    '<span class="status-badge ' + statusClass + '">' + statusText + '</span>';
+                
+                // Pagamento
+                var pagamentoStatus = event.extendedProps.status_pagamento || 'Não registrado';
+                var pagamentoClass = pagamentoStatus === 'confirmado' ? 'status-confirmado' : 
+                                   pagamentoStatus === 'pendente' ? 'status-agendado' : 'status-cancelado';
+                document.getElementById('modal-pagamento').innerHTML = 
+                    '<span class="status-badge ' + pagamentoClass + '">' + pagamentoStatus + '</span>';
+                
+                document.getElementById('modal-telefone').textContent = event.extendedProps.telefone || 'Não informado';
+                
+                // Links de ação
+                document.getElementById('modal-editar').href = '/agendamento/' + event.id + '/editar';
+                document.getElementById('modal-pagar').href = '/pagamento/' + event.id;
+                
+                // Mostrar modal
+                var modal = new bootstrap.Modal(document.getElementById('eventModal'));
+                modal.show();
+            },
+            eventDidMount: function(info) {
+                // Tooltip com informações
+                info.el.title = info.event.extendedProps.paciente + ' - ' + info.event.extendedProps.procedimento;
+            }
+        });
+        
+        calendar.render();
+        
+        // Filtro de médico
+        document.getElementById('filterMedico').addEventListener('change', function() {
+            var medicoId = this.value;
+            calendar.removeAllEvents();
+            calendar.addEventSource('/api/agendamentos?medico_id=' + medicoId);
+        });
+        
+        // Atualizar calendário a cada minuto
+        setInterval(function() {
+            calendar.refetchEvents();
+        }, 60000);
+    });
+</script>
+{% endblock %}

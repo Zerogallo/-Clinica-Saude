@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Agendamento - Clínica Médica{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Carregar horários disponíveis quando data ou médico mudar
+        function carregarHorariosDisponiveis() {
+            var medicoId = document.getElementById('medico_id').value;
+            var data = document.getElementById('data_agendamento').value;
+            var horaSelect = document.getElementById('hora_agendamento');
+            
+            if (medicoId && data) {
+                fetch('/api/horarios_disponiveis?medico_id=' + medicoId + '&data=' + data)
+                    .then(response => response.json())
+                    .then(horarios => {
+                        horaSelect.innerHTML = '<option value="">Selecione um horário</option>';
+                        horarios.forEach(function(hora) {
+                            var option = document.createElement('option');
+                            option.value = hora;
+                            option.textContent = hora;
+                            horaSelect.appendChild(option);
+                        });
+                    });
+            }
+        }
+        
+        document.getElementById('medico_id').addEventListener('change', carregarHorariosDisponiveis);
+        document.getElementById('data_agendamento').addEventListener('change', carregarHorariosDisponiveis);
+        
+        // Configurar data mínima como hoje
+        var today = new Date().toISOString().split('T')[0];
+        document.getElementById('data_agendamento').min = today;
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Novo Agendamento</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('calendario') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('novo_agendamento') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="paciente_id" class="form-label">Paciente *</label>
+                            <select class="form-select" id="paciente_id" name="paciente_id" required>
+                                <option value="">Selecione um paciente</option>
+                                {% for paciente in pacientes %}
+                                <option value="{{ paciente['id'] }}">{{ paciente['nome'] }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">
+                                <a href="{{ url_for('novo_paciente') }}">Cadastrar novo paciente</a>
+                            </small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="medico_id" class="form-label">Médico *</label>
+                            <select class="form-select" id="medico_id" name="medico_id" required>
+                                <option value="">Selecione um médico</option>
+                                {% for medico in medicos %}
+                                <option value="{{ medico['id'] }}">
+                                    {{ medico['nome'] }} - {{ medico['especialidade'] }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="data_agendamento" class="form-label">Data *</label>
+                            <input type="date" class="form-control" id="data_agendamento" name="data_agendamento" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="hora_agendamento" class="form-label">Hora *</label>
+                            <select class="form-select" id="hora_agendamento" name="hora_agendamento" required>
+                                <option value="">Selecione data e médico primeiro</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="procedimento" class="form-label">Procedimento *</label>
+                        <input type="text" class="form-control" id="procedimento" name="procedimento" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="valor" class="form-label">Valor (R$)</label>
+                            <input type="number" step="0.01" class="form-control" id="valor" name="valor">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="agendado" selected>Agendado</option>
+                                <option value="confirmado">Confirmado</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Agendar Consulta</button>
+                        <a href="{{ url_for('calendario') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

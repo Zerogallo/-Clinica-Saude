@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Paciente - Clínica Médica{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Editar Paciente: {{ paciente['nome'] }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('pacientes') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar para Lista
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('editar_paciente', id=paciente.id) }}">
+                    <div class="mb-3">
+                        <label for="nome" class="form-label">Nome Completo *</label>
+                        <input type="text" class="form-control" id="nome" name="nome" 
+                               value="{{ paciente['nome'] }}" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="telefone" class="form-label">Telefone *</label>
+                            <input type="tel" class="form-control" id="telefone" name="telefone" 
+                                   value="{{ paciente['telefone'] }}" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   value="{{ paciente['email'] or '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="cpf" class="form-label">CPF</label>
+                            <input type="text" class="form-control" id="cpf" name="cpf"
+                                   value="{{ paciente['cpf'] or '' }}"
+                                   oninput="formatarCPF(this)">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="data_nascimento" class="form-label">Data de Nascimento</label>
+                            <input type="date" class="form-control" id="data_nascimento" 
+                                   name="data_nascimento" value="{{ paciente['data_nascimento'] or '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="endereco" class="form-label">Endereço</label>
+                        <textarea class="form-control" id="endereco" name="endereco" rows="3">{{ paciente['endereco'] or '' }}</textarea>
+                    </div>
+                    
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">Informações Adicionais</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Convênio</label>
+                                    <select class="form-select" name="convenio">
+                                        <option value="">Selecione...</option>
+                                        <option value="amil" {% if paciente['convenio'] == 'amil' %}selected{% endif %}>Amil</option>
+                                        <option value="unimed" {% if paciente['convenio'] == 'unimed' %}selected{% endif %}>Unimed</option>
+                                        <option value="sulamerica" {% if paciente['convenio'] == 'sulamerica' %}selected{% endif %}>SulAmérica</option>
+                                        <option value="bradesco" {% if paciente['convenio'] == 'bradesco' %}selected{% endif %}>Bradesco Saúde</option>
+                                        <option value="particular" {% if paciente['convenio'] == 'particular' %}selected{% endif %}>Particular</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Número do Convênio</label>
+                                    <input type="text" class="form-control" name="numero_convenio"
+                                           value="{{ paciente['numero_convenio'] or '' }}">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Observações</label>
+                                <textarea class="form-control" name="observacoes" rows="2">{{ paciente['observacoes'] or '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="ativo" 
+                                           id="ativo" value="1" {% if paciente.get('ativo', 1) == 1 %}checked{% endif %}>
+                                    <label class="form-check-label" for="ativo">
+                                        Paciente ativo
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Salvar Alterações
+                        </button>
+                        <a href="{{ url_for('pacientes') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">Histórico de Agendamentos</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Médico</th>
+                                <th>Procedimento</th>
+                                <th>Status</th>
+                                <th>Pagamento</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set db = database.get_db() %}
+                            {% set agendamentos = db.execute('''
+                                SELECT a.*, u.nome as medico_nome, p.status as status_pagamento
+                                FROM agendamento a 
+                                JOIN usuario u ON a.medico_id = u.id 
+                                LEFT JOIN pagamento p ON a.id = p.agendamento_id
+                                WHERE a.paciente_id = ? 
+                                ORDER BY a.data_agendamento DESC 
+                                LIMIT 10
+                            ''', (paciente['id'],)).fetchall() %}
+                            
+                            {% if agendamentos %}
+                                {% for ag in agendamentos %}
+                                <tr>
+                                    <td>{{ ag['data_agendamento'] }} {{ ag['hora_agendamento'] }}</td>
+                                    <td>{{ ag['medico_nome'] }}</td>
+                                    <td>{{ ag['procedimento'] }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if ag['status'] == 'realizado' %}success{% elif ag['status'] == 'cancelado' %}danger{% elif ag['status'] == 'confirmado' %}primary{% else %}warning{% endif %}">
+                                            {{ ag['status']|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if ag['status_pagamento'] %}
+                                        <span class="badge bg-{% if ag['status_pagamento'] == 'confirmado' %}success{% else %}warning{% endif %}">
+                                            {{ ag['status_pagamento']|title }}
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Não registrado</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">
+                                        Nenhum agendamento encontrado
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Formatar CPF
+    function formatarCPF(input) {
+        var value = input.value.replace(/\D/g, '');
+        
+        if (value.length > 11) {
+            value = value.substring(0, 11);
+        }
+        
+        if (value.length > 9) {
+            value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        } else if (value.length > 6) {
+            value = value.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+        } else if (value.length > 3) {
+            value = value.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+        }
+        
+        input.value = value;
+    }
+    
+    // Formatar telefone
+    document.getElementById('telefone').addEventListener('input', function(e) {
+        var value = e.target.value.replace(/\D/g, '');
+        
+        if (value.length > 11) {
+            value = value.substring(0, 11);
+        }
+        
+        if (value.length > 10) {
+            value = value.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+        } else if (value.length > 6) {
+            value = value.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3');
+        } else if (value.length > 2) {
+            value = value.replace(/(\d{2})(\d{0,5})/, '($1) $2');
+        } else if (value.length > 0) {
+            value = value.replace(/(\d{0,2})/, '($1');
+        }
+        
+        e.target.value = value;
+    });
+</script>
+{% endblock %}

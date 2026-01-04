@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Agendamento - Clínica Médica{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Editar Agendamento</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('calendario') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar para Calendário
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('editar_agendamento', id=agendamento['id']) }}">
+                    <div class="mb-3">
+                        <label class="form-label">Paciente</label>
+                        <input type="text" class="form-control" value="{{ agendamento['paciente_nome'] }}" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Médico</label>
+                        <input type="text" class="form-control" value="{{ agendamento['medico_nome'] }}" readonly>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Data</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ agendamento['data_agendamento'] }}" readonly>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Hora</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ agendamento['hora_agendamento'] }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Procedimento</label>
+                        <input type="text" class="form-control" value="{{ agendamento['procedimento'] }}" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status *</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="agendado" {% if agendamento['status'] == 'agendado' %}selected{% endif %}>Agendado</option>
+                            <option value="confirmado" {% if agendamento['status'] == 'confirmado' %}selected{% endif %}>Confirmado</option>
+                            <option value="realizado" {% if agendamento['status'] == 'realizado' %}selected{% endif %}>Realizado</option>
+                            <option value="cancelado" {% if agendamento['status'] == 'cancelado' %}selected{% endif %}>Cancelado</option>
+                            <option value="falta" {% if agendamento['status'] == 'falta' %}selected{% endif %}>Falta</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="4">{{ agendamento['observacoes'] or '' }}</textarea>
+                        <small class="text-muted">Informe qualquer observação relevante sobre a consulta.</small>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                        <a href="{{ url_for('calendario') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">Ações Rápidas</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('pagamento', agendamento_id=agendamento['id']) }}" 
+                       class="btn btn-success">
+                        <i class="bi bi-cash"></i> Registrar Pagamento
+                    </a>
+                    {% if agendamento['status'] != 'cancelado' %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" 
+                            data-bs-target="#cancelarModal">
+                        <i class="bi bi-x-circle"></i> Cancelar Agendamento
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Cancelamento -->
+<div class="modal fade" id="cancelarModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar Cancelamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja cancelar este agendamento?</p>
+                <p class="text-danger">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        O paciente será notificado sobre o cancelamento.
+                    </small>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Não</button>
+                <form method="POST" action="{{ url_for('editar_agendamento', id=agendamento['id']) }}">
+                    <input type="hidden" name="status" value="cancelado">
+                    <button type="submit" class="btn btn-danger">Sim, Cancelar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

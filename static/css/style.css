@@ -1,0 +1,62 @@
+/* Estilos adicionais */
+
+/* Animações */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Cards */
+.card-hover:hover {
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+/* Botões */
+.btn-rounded {
+    border-radius: 50px;
+}
+
+/* Formulários */
+.form-control:focus {
+    border-color: #2c7be5;
+    box-shadow: 0 0 0 0.25rem rgba(44, 123, 229, 0.25);
+}
+
+/* Tabelas */
+.table-hover tbody tr:hover {
+    background-color: rgba(44, 123, 229, 0.05);
+}
+
+/* Calendário */
+.fc-event {
+    border-radius: 4px;
+    border: none;
+    padding: 2px 5px;
+}
+
+.fc-daygrid-event {
+    font-size: 0.85em;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        z-index: 1000;
+        width: 250px;
+        margin-left: -250px;
+    }
+    
+    .sidebar.show {
+        margin-left: 0;
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+    }
+}
